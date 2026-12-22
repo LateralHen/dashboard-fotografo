@@ -1,0 +1,114 @@
+# Compila per Linux e Windows. Con un tag v* pubblica la release; lanciato a
+# mano lascia i file fra gli artifact, per provarli.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  FLUTTER: 3.50.4
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  linux:
+    # La versione più vecchia disponibile, così gira anche su distribuzioni meno recenti.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Strumenti
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev xvfb
+          git clone -q --depth 1 -b "$FLUTTER" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Prova
+        run: flutter pub get && flutter analyze && flutter test
+
+      - name: Compila
+        run: flutter build linux --release
+
+      - name: Controlla che si avvii
+        run: |
+          cd build/linux/x64/release/bundle
+          esito=0
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 10 xvfb-run -a ./dashboard_fotografo || esito=$?
+          test "$esito" = 124 # fermata da timeout, quindi era ancora aperta
+
+      - name: Impacchetta
+        run: |
+          mkdir -p dist/dashboard-fotografo
+          cp -r build/linux/x64/release/bundle/. LICENSE pacchetti/* dist/dashboard-fotografo/
+          tar czf dashboard-fotografo-linux.tar.gz -C dist dashboard-fotografo
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dashboard-fotografo-linux.tar.gz
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Strumenti
+        run: |
+          git clone -q --depth 1 -b "$FLUTTER" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP\\flutter\\bin" >> "$GITHUB_PATH"
+
+      - name: Prova
+        run: flutter pub get && flutter test
+
+      - name: Compila
+        run: flutter build windows --release
+
+      - name: Impacchetta
+        shell: pwsh
+        run: |
+          $d = "dist/Dashboard del fotografo"
+          New-Item -ItemType Directory $d | Out-Null
+          Copy-Item -Recurse build/windows/x64/runner/Release/* $d
+          Rename-Item "$d/dashboard_fotografo.exe" "Dashboard del fotografo.exe"
+          Copy-Item LICENSE "$d/LICENSE.txt"
+          # Le librerie di Visual C++, per chi non le ha già installate.
+          foreach ($f in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            Copy-Item "$env:SystemRoot/System32/$f" $d
+          }
+          Compress-Archive $d dashboard-fotografo-windows.zip
+
+      - name: Controlla che si avvii
+        shell: pwsh
+        run: |
+          $p = Start-Process -PassThru "dist/Dashboard del fotografo/Dashboard del fotografo.exe"
+          Start-Sleep 10
+          if ($p.HasExited) { throw "L'app si è chiusa da sola, codice $($p.ExitCode)" }
+          Stop-Process $p
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dashboard-fotografo-windows.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Pubblica la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes

@@ -24,9 +24,9 @@ class Foto {
   /// 0 vuol dire che la foto non contiene quel dato.
   final double focale, crop, diaframma, tempo, iso;
 
-  late final String nome = percorso.split(Platform.pathSeparator).last;
+  late final String nome = percorso.split(_separatore).last;
   late final String cartella = () {
-    final p = percorso.split(Platform.pathSeparator);
+    final p = percorso.split(_separatore);
     return p.length > 1 ? p[p.length - 2] : '';
   }();
 
@@ -39,6 +39,9 @@ class Lettura {
   final List<Foto> foto;
   final List<String> illeggibili;
 }
+
+/// Windows accetta tutte e due le barre.
+final _separatore = RegExp(Platform.isWindows ? r'[\\/]' : '/');
 
 final _raw = RegExp(r'\.(cr3|cr2|nef|arw|dng|raf|orf|rw2|pef)$', caseSensitive: false);
 final _jpg = RegExp(r'\.jpe?g$', caseSensitive: false);
@@ -80,7 +83,7 @@ Iterable<String> _elenca(Directory d) sync* {
     return; // cartella illeggibile: si va avanti
   }
   for (final v in voci) {
-    if (v.path.split(Platform.pathSeparator).last.startsWith('.')) continue;
+    if (v.path.split(_separatore).last.startsWith('.')) continue;
     if (v is Directory) {
       yield* _elenca(v);
     } else if (v is File && (_raw.hasMatch(v.path) || _jpg.hasMatch(v.path))) {

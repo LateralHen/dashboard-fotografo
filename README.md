@@ -24,17 +24,26 @@ Se nella cartella ci sono anche le foto di un amico, falserebbero i conti. Per q
 
 Se hai prestato la macchina senza cambiare la firma, invece, quelle foto risultano tue e l'app non può accorgersene.
 
-## Come si avvia
+## Scaricarla
 
-Non ci sono ancora versioni pronte da scaricare, quindi va compilata. Serve [Flutter](https://docs.flutter.dev/get-started/install) 3.50 o successivo, con gli strumenti per le app desktop del tuo sistema.
+Per Linux (x86-64) scarica [dashboard-fotografo-linux.tar.gz](https://github.com/LateralHen/dashboard-fotografo/releases/latest/download/dashboard-fotografo-linux.tar.gz), estrailo e lancia `./installa.sh`: l'app compare nel menu delle applicazioni. Con `./installa.sh togli` la rimuovi. Se non vuoi installare niente, nella stessa cartella puoi aprire direttamente `dashboard_fotografo`.
+
+Per Windows scarica [dashboard-fotografo-windows.zip](https://github.com/LateralHen/dashboard-fotografo/releases/latest/download/dashboard-fotografo-windows.zip), estrai tutta la cartella e apri `Dashboard del fotografo.exe`. L'app non è firmata, quindi Windows può avvisarti che non la riconosce: scegli "Ulteriori informazioni" e poi "Esegui comunque".
+
+Le versioni precedenti sono nella [pagina delle release](https://github.com/LateralHen/dashboard-fotografo/releases). La uso su Fedora; quella per Windows viene compilata e avviata in automatico su GitHub, ma non l'ho ancora usata su un PC vero.
+
+### Su Mac
+
+Non c'è un file da scaricare, perché non ho un Mac su cui compilarla e provarla. Il codice però è lo stesso e puoi farlo tu. Servono [Flutter](https://docs.flutter.dev/get-started/install/macos) 3.50 o successivo e Xcode:
 
 ```sh
 git clone https://github.com/LateralHen/dashboard-fotografo.git
 cd dashboard-fotografo
-flutter run --release -d linux
+flutter build macos --release
+open build/macos/Build/Products/Release
 ```
 
-Su Windows e Mac l'ultima parola diventa `windows` o `macos`. Il progetto è predisposto per tutti e tre, ma finora l'ho provato solo su Linux (Fedora).
+Si apre la cartella con l'app: trascinala in Applicazioni. Se qualcosa non va, [scrivimelo](https://github.com/LateralHen/dashboard-fotografo/issues).
 
 ## Cosa legge
 
@@ -50,6 +59,14 @@ Con "Centro allargato" acceso, la distanza dal centro segue la radice quadrata d
 
 ## Lavorare sul codice
 
+Per avviarla dai sorgenti, con Flutter e gli strumenti desktop del tuo sistema già installati:
+
+```sh
+flutter run -d linux
+```
+
+Su Windows e Mac l'ultima parola diventa `windows` o `macos`.
+
 `flutter test` controlla i conti. Per provarli anche sulle tue foto:
 
 ```sh
@@ -57,6 +74,8 @@ FOTO=~/Pictures flutter test
 ```
 
 Le schermate di questa pagina si rifanno con `flutter test tool/schermate.dart`.
+
+Ogni tag `v*` fa partire una [GitHub Action](.github/workflows/release.yml) che compila per Linux e Windows e pubblica la release.
 
 ## Licenza
 
