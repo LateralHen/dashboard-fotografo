@@ -34,7 +34,7 @@ Le versioni precedenti sono nella [pagina delle release](https://github.com/Late
 
 ### Su Mac
 
-Non c'è un file da scaricare, perché non ho un Mac su cui compilarla e provarla. Il codice però è lo stesso e puoi farlo tu. Servono [Flutter](https://docs.flutter.dev/get-started/install/macos) 3.50 o successivo e Xcode:
+Non c'è un file da scaricare, perché non ho un Mac su cui compilarla e provarla. Il codice però è lo stesso e puoi farlo tu. Servono [Flutter](https://docs.flutter.dev/platform-integration/macos/setup) 3.50 o successivo e Xcode:
 
 ```sh
 git clone https://github.com/LateralHen/dashboard-fotografo.git
